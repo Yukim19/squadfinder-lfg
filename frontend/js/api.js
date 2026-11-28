@@ -77,6 +77,9 @@ async function clienteAuth0() {
             authorizationParams: {
                 audience: CONFIG.AUTH0.audience,
                 redirect_uri: `${location.origin}/login.html`,
+                // Minimización de datos: solo el identificador del usuario (sub). La app nunca usa
+                // el correo, el nombre ni la foto de Google, así que no se piden ni se guardan aquí.
+                scope: 'openid',
             },
         });
     }
