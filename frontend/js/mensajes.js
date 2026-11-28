@@ -10,6 +10,10 @@
        el chat de las salas, para que todo se vea igual.
    ===================================================================== */
 
+// Todo el código va dentro de una función para que sus nombres (pintarLista, pintarMensajes...) no
+// choquen con los de las páginas. Solo se publican al final las funciones que otras páginas usan.
+(() => {
+
 /* ---------------------------------------------------------------------
    Mensajes estilo Discord (compartido con chat_sala.html)
    --------------------------------------------------------------------- */
@@ -465,3 +469,7 @@ async function iniciarMensajes(yo) {
     conectarDM();
     setInterval(refrescarTodo, 60000); // por si algo cambió mientras no había conexión
 }
+
+// Lo único que usan las demás páginas
+Object.assign(window, { htmlMensajesDiscord, iniciarMensajes, abrirMensajes, agregarAmigo, aceptarSolicitudDe, eliminarAmistad });
+})();
