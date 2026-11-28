@@ -10,9 +10,9 @@
 const ES_LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 
 const CONFIG = {
-    // En la semana 6 se cambian por las direcciones de Render
+    // Direcciones de producción (Render)
     // En local se puede apuntar a otra API con localStorage 'sf-api-url' (solo para pruebas)
-    API_URL: ES_LOCAL ? (localStorage.getItem('sf-api-url') || `http://${location.hostname}:8001/api/v1`) : 'https://squadfinder-api.onrender.com/api/v1',
+    API_URL: ES_LOCAL ? (localStorage.getItem('sf-api-url') || `http://${location.hostname}:8001/api/v1`) : 'https://squadfinder-api-83hq.onrender.com/api/v1',
     CHAT_URL: ES_LOCAL ? `ws://${location.hostname}:8002/ws/chat` : 'wss://squadfinder-chat.onrender.com/ws/chat',
     // Mensajes privados entre amigos: el mismo servicio de chat, otra ruta
     DM_URL: ES_LOCAL ? `ws://${location.hostname}:8002/ws/dm` : 'wss://squadfinder-chat.onrender.com/ws/dm',
