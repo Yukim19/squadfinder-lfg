@@ -13,7 +13,7 @@ SquadFinder LFG ("Looking For Group") es una plataforma web donde jugadores de v
 
 ## 2. Objetivo general
 
-Desarrollar una aplicación web Full-Stack de 11 páginas, con un backend en microservicios, que permita a los jugadores crear, buscar, gestionar y unirse a publicaciones LFG. Incluye autenticación con JWT, reputación comunitaria, chat moderado en tiempo real, soporte en español e inglés, notificaciones por Discord e integración con Twitch.
+Desarrollar una aplicación web Full-Stack de 11 páginas, con un backend en microservicios, que permita a los jugadores crear, buscar, gestionar y unirse a publicaciones LFG. Incluye autenticación con JWT, reputación comunitaria, chat moderado en tiempo real, amigos con mensajes privados en tiempo real y soporte en español e inglés.
 
 ## 3. Justificación
 
@@ -31,22 +31,26 @@ Los jugadores de juegos multijugador tienen problemas para encontrar compañeros
 | Módulo | Funciones |
 |---|---|
 | Autenticación | Pantallas separadas para **iniciar sesión** y **crear cuenta** (Auth0 con correo o Google), verificación de correo, tokens JWT, protección de rutas en el frontend y en el backend |
-| Perfil | Onboarding inicial donde el usuario elige su región y **los juegos en los que busca compañeros** (35 juegos de PC, consola y **móvil**, con buscador y filtro por plataforma), géneros (16) e idiomas (español, inglés o **ambos**); botón para **sugerir un juego** que no está en la lista; edición posterior de todo en el perfil; **foto de perfil** subida o avatar prediseñado; vinculación y desvinculación de Discord, Steam, Twitch y Kick; eliminación de la cuenta |
+| Perfil | Onboarding inicial donde el usuario elige su región y **los juegos en los que busca compañeros** (35 juegos de PC, consola y **móvil**, con buscador y filtro por plataforma), géneros (16) e idiomas (español, inglés o **ambos**); botón para **sugerir un juego** que no está en la lista; edición posterior de todo en el perfil; **avatar prediseñado** (la subida de fotos queda como trabajo futuro); cuentas de Discord, Steam, Twitch y Kick que el usuario escribe y quita a mano (sin verificar); eliminación de la cuenta |
 | Salas LFG | CRUD completo de publicaciones (solo de los juegos elegidos en el perfil), con tipo de partida (casual o competitiva con rango mínimo), una o varias plataformas según el crossplay del juego, e idioma español, inglés o todos; feed con la región del anfitrión, búsqueda con filtros y % de compatibilidad |
 | Historial | Partidas terminadas con la lista de compañeros (usuario, región, nivel) y las opciones de calificar, **reportar** o agregar a la **lista negra** a cada uno |
 | Lista negra | Lista personal de jugadores bloqueados: sus salas no aparecen en el feed hasta quitarlos de la lista. No es una sanción |
 | Moderación | Reportes de jugadores tóxicos con motivo y comentario; evidencia automática con los mensajes que marcó el filtro; panel de administrador para descartar, **advertir**, **personalizar la sanción** (días de suspensión y niveles a quitar) o eliminar la cuenta; **regla automática configurable** (por defecto, 3 advertencias eliminan la cuenta); aprobación de **juegos sugeridos** |
 | Solicitudes | CRUD completo: solicitar unirse, ver solicitudes, aceptar o rechazar, retirar la solicitud |
 | Reputación | Reseñas post-partida (crear, ver, editar, eliminar) que dan XP: **niveles de honor del 1 al 10**; las sanciones restan niveles y el nivel 0 marca la cuenta como **Rookie** 🐣 |
-| Chat | Mensajes en tiempo real por WebSocket con filtro anti-toxicidad (OFF, MEDIUM, STRICT) e historial; lista de integrantes con su nivel y los **íconos de sus cuentas vinculadas** |
+| Chat | Mensajes en tiempo real por WebSocket con filtro anti-toxicidad (OFF, MEDIUM, STRICT) e historial; lista de integrantes con su nivel |
 | Página 404 | Mascota animada (Squaddy) que flota, parpadea, sigue el cursor con los ojos y dice frases al hacerle clic |
-| Notificaciones | Mensaje directo por el bot de Discord al solicitar unirse o ser aceptado |
-| Streaming | Badge "EN VIVO" para usuarios con su canal de Twitch vinculado |
+| Amigos y mensajes privados | Buscador de jugadores, solicitudes de amistad (enviar, aceptar, rechazar, eliminar) y mensajes privados en tiempo real entre amigos, con contador de mensajes sin leer, en un panel estilo Discord (añadido durante el desarrollo) |
 | Idiomas | Interfaz completa en español e inglés (i18next) |
 
 ### No incluye (trabajo futuro)
 
-- Inicio de sesión directo con Steam o Discord (se vinculan desde el perfil).
+- Inicio de sesión directo con Steam o Discord, y vinculación verificada con OAuth: hoy las cuentas de Discord, Steam, Twitch y Kick se escriben a mano en el perfil y no se verifican.
+- Notificaciones por Discord (mensaje directo al solicitar unirse o ser aceptado).
+- Insignia "EN VIVO" para usuarios con su canal de Twitch vinculado.
+- Redis (Upstash) para repartir el chat entre varias instancias y como caché. Con una sola instancia (plan gratis) el chat funciona en memoria y los mensajes siempre se guardan en PostgreSQL.
+- Subida de fotos de perfil con Cloudinary (hoy se elige un avatar prediseñado).
+- Borrar la cuenta también en Auth0 (hoy se eliminan los datos de la base de datos).
 - Verificación en dos pasos (2FA) propia: en Auth0 es una función de pago. Quien entra con Google queda protegido por la 2FA de Google.
 - Aplicación móvil nativa (la web es responsiva).
 - Chat de voz.
@@ -58,8 +62,7 @@ Los jugadores de juegos multijugador tienen problemas para encontrar compañeros
 | Capa | Tecnología | Uso |
 |---|---|---|
 | Frontend | HTML5, CSS3, JavaScript | 11 páginas independientes |
-| Frontend | Bootstrap Icons | Íconos de Discord, Steam y Twitch |
-| Almacenamiento | Cloudinary (plan gratis) | Fotos de perfil subidas por los usuarios |
+| Frontend | Bootstrap Icons | Íconos de la interfaz y de Discord, Steam y Twitch |
 | Frontend | Bootstrap 5.3 | Diseño responsivo y componentes |
 | Frontend | i18next | Traducción en tiempo real ES/EN |
 | Backend | Python 3 y FastAPI | API REST y WebSockets |
@@ -67,9 +70,7 @@ Los jugadores de juegos multijugador tienen problemas para encontrar compañeros
 | Backend | psycopg 3 (SQL directo con pool de conexiones) | Conexión con PostgreSQL; aprovecha las vistas, funciones y triggers de la base de datos |
 | Backend | NLTK y listas de palabras ES/EN | Filtro anti-toxicidad (PNL) |
 | Base de datos | PostgreSQL (Neon) | Base de datos relacional principal, conexión con `sslmode=require` |
-| Caché | Redis (Upstash) | Caché de compatibilidad y estado de Twitch, límite de mensajes |
 | Autenticación | Auth0 | Inicio de sesión y emisión de JWT (OAuth 2.0) |
-| Integraciones | API de Discord y API de Twitch (Helix) | Notificaciones y estado "EN VIVO" |
 | Despliegue | Netlify (frontend) y Render (backend) | Publicación gratuita con HTTPS |
 | Herramientas | VS Code, Git y GitHub | Desarrollo y control de versiones |
 
@@ -87,20 +88,17 @@ flowchart LR
     U["Usuario<br/>(navegador)"]
 
     subgraph Netlify
-        FE["Frontend<br/>8 páginas HTML/CSS/JS<br/>Bootstrap + i18next"]
+        FE["Frontend<br/>11 páginas HTML/CSS/JS<br/>Bootstrap + i18next"]
     end
 
     A0["Auth0<br/>login + JWT"]
 
     subgraph Render
-        API["api-service<br/>FastAPI REST<br/>usuarios · salas · solicitudes<br/>reputación · compatibilidad"]
-        RT["realtime-service<br/>FastAPI WebSocket<br/>chat · filtro PNL<br/>bot Discord · Twitch"]
+        API["api-service<br/>FastAPI REST<br/>usuarios · salas · solicitudes<br/>reputación · amigos"]
+        RT["realtime-service<br/>FastAPI WebSocket<br/>chat · mensajes privados<br/>filtro PNL"]
     end
 
     DB[("PostgreSQL<br/>Neon")]
-    RD[("Redis<br/>Upstash")]
-    DC["API de Discord"]
-    TW["API de Twitch"]
 
     U --> FE
     FE -- "1. inicio de sesión" --> A0
@@ -109,10 +107,6 @@ flowchart LR
     FE -- "WSS + JWT" --> RT
     API -- "SSL" --> DB
     RT -- "SSL" --> DB
-    RT --> RD
-    API --> RD
-    RT --> DC
-    RT --> TW
 ```
 
 **Flujo de autenticación:**
