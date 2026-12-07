@@ -4,17 +4,27 @@ Plataforma web para que jugadores encuentren compañeros de equipo ("Looking For
 
 Proyecto final del curso COMP2053 Integrat Web Dev (Full-Stack).
 
+**Sitio en producción:** <https://squadfinder-lfg.netlify.app>
+
+> La primera visita puede tardar cerca de 1 minuto: el plan gratis de Render apaga el backend tras 15 minutos sin uso y tarda en despertar.
+
 ## Funciones principales
 
 - **Salas LFG:** casuales o competitivas (con rango mínimo), una o varias plataformas según el crossplay del juego, e idioma español, inglés o todos.
 - **Feed con filtros:** juego, plataforma, región, idioma y tipo de partida, con % de compatibilidad.
-- **Chat en tiempo real** con filtro anti-toxicidad que cada usuario ajusta (Estricto, Medio o Apagado).
+- **Chat en tiempo real** en cada sala (WebSocket) con filtro anti-toxicidad que cada usuario ajusta (Estricto, Medio o Apagado).
+- **Amigos y mensajes privados:** buscador de jugadores, solicitudes de amistad y chat privado en tiempo real entre amigos, en un panel estilo Discord.
 - **Niveles de honor del 1 al 10:** las buenas reseñas dan XP; las sanciones quitan niveles; en el nivel 0 la cuenta es 🐣 *Rookie*.
 - **Moderación:** reportes con evidencia del chat; el administrador advierte, personaliza la sanción o elimina la cuenta, con una regla automática configurable (por defecto, 3 advertencias eliminan la cuenta).
 - **Lista negra personal:** dejas de ver las salas de quien bloqueas, sin castigarlo.
-- **Perfil:** foto o avatar, juegos y géneros favoritos, idiomas (incluye "ambos") y cuentas vinculadas de Discord, Steam, Twitch y Kick.
+- **Perfil:** avatar, juegos y géneros favoritos, idiomas (incluye "ambos") y cuentas de Discord, Steam, Twitch y Kick escritas por el usuario (se muestran en el perfil, no se verifican).
 - **Catálogo:** 35 juegos y 16 géneros; los usuarios pueden sugerir juegos nuevos y el administrador los aprueba.
-- Interfaz en español e inglés, avisos por Discord y estado "EN VIVO" de Twitch.
+- **Inicio de sesión** con correo o Google (Auth0).
+- Interfaz en español e inglés.
+
+### Trabajo futuro (no implementado)
+
+Redis para repartir el chat entre varias instancias, vinculación verificada de cuentas con OAuth (Discord, Steam, Twitch), avisos por Discord, insignia "EN VIVO" de Twitch, subida de fotos de perfil (Cloudinary) y borrado de la cuenta también en Auth0.
 
 ## Páginas (11)
 
@@ -23,7 +33,7 @@ Proyecto final del curso COMP2053 Integrat Web Dev (Full-Stack).
 | `index.html` | Feed de salas con filtros |
 | `login.html` | Iniciar sesión o crear cuenta |
 | `onboarding.html` | Configuración inicial |
-| `perfil_config.html` | Editar mi perfil y foto |
+| `perfil_config.html` | Editar mi perfil |
 | `crear_post.html` | Crear sala con vista previa |
 | `detalle_post.html` | Ver y gestionar una sala |
 | `chat_sala.html` | Chat de la sala |
@@ -32,17 +42,31 @@ Proyecto final del curso COMP2053 Integrat Web Dev (Full-Stack).
 | `admin_reportes.html` | Moderación y juegos sugeridos (solo administradores) |
 | `404.html` | Página no encontrada, con la mascota Squaddy |
 
-## Estructura
+## Arquitectura
 
 ```
-/frontend            11 páginas HTML
-  /css/theme.css     Tema visual (paleta neón morado/cian)
-  /js/catalogo.js    Catálogo y datos de prueba (se reemplazan por la API)
-  /js/ui.js          Componentes compartidos: avisos, confirmaciones, menú, niveles, reportes
+Navegador ──► Netlify (frontend, 11 páginas)
+   │
+   ├──► Render: api-service       (FastAPI, REST /api/v1)       ─┐
+   ├──► Render: realtime-service  (FastAPI, WebSocket y chat)   ─┼──► Neon (PostgreSQL)
+   └──► Auth0 (inicio de sesión, tokens JWT) ◄── ambos servicios validan el token
+```
+
+## Estructura del repositorio
+
+```
+/frontend                  Páginas HTML, css/theme.css y js/
+  js/api.js                Direcciones del backend, sesión de Auth0 y peticiones
+  js/ui.js                 Componentes compartidos (avisos, menú, niveles, reportes)
+  js/mensajes.js           Panel de amigos y mensajes privados
+  js/i18n.js, locales.js   Traducciones español / inglés
 /backend
-  /database          schema.sql, seed.sql, seed_demo.sql
-/docs                Documentación de las fases del proyecto
-README.md
+  /api-service             API REST (app/routers, tests)
+  /realtime-service        Chat de salas y mensajes privados (WebSocket), filtro de toxicidad
+  /database                schema.sql, seed.sql, seed_demo.sql, migracion_amigos.sql, crear_bd.py
+/docs                      Documentación del proyecto
+render.yaml                Configuración de Render (2 servicios)
+netlify.toml               Configuración de Netlify
 ```
 
 ## Tecnologías
@@ -50,33 +74,49 @@ README.md
 | Capa | Tecnología |
 |---|---|
 | Frontend | HTML5, CSS3, JavaScript, Bootstrap 5, Bootstrap Icons, i18next |
-| Backend | Python, FastAPI (2 microservicios: `api-service` y `realtime-service`), Pydantic, NLTK |
-| Base de datos | PostgreSQL (Neon), Redis (Upstash) |
+| Backend | Python, FastAPI (2 microservicios: `api-service` y `realtime-service`), Pydantic, psycopg 3, NLTK |
+| Base de datos | PostgreSQL (Neon) |
 | Autenticación | Auth0 (JWT) |
-| Archivos | Cloudinary (fotos de perfil) |
-| Integraciones | API de Discord, API de Twitch |
-| Despliegue | Netlify (frontend), Render (backend) |
+| Despliegue | Netlify (frontend), Render (backend), todo en planes gratuitos |
 
 ## Documentación
 
 - [Fase 1: Planificación y diseño](docs/fase1_planificacion.md)
 - [Fase 2: Diseño de la base de datos](docs/fase2_base_de_datos.md)
+- [Guía de despliegue](docs/despliegue.md)
 
-## Probar el frontend en local
+## Probar en local
 
-1. Abrir la carpeta del proyecto en VS Code.
-2. Clic derecho en `frontend/index.html` → **Open with Live Server**.
-3. Ir a http://127.0.0.1:5500/index.html
+Requisitos: Python 3.13, PostgreSQL y VS Code.
 
-Mientras no exista el backend, las páginas usan los datos de prueba de `frontend/js/catalogo.js`, y los cambios se guardan en el navegador (`localStorage`). El usuario de prueba `ana_gg` es administrador, para poder ver el panel de moderación.
+1. Crear la base de datos con datos de prueba (desde la raíz del proyecto):
 
-## Base de datos: instalación
+   ```powershell
+   python backend\database\crear_bd.py --demo
+   ```
 
-En el editor SQL de Neon (o en VS Code con SQLTools), ejecutar en orden:
+2. En cada servicio (`backend/api-service` y `backend/realtime-service`), crear un archivo `.env` (no se sube a GitHub) con `DATABASE_URL` de tu PostgreSQL local y, para entrar como un usuario de prueba sin Auth0, `AUTH_MODE=dev`. Luego instalar dependencias y encender el servidor:
 
-1. `backend/database/schema.sql`: tablas, restricciones, triggers, vistas y funciones.
-2. `backend/database/seed.sql`: géneros, juegos y plataformas (obligatorio).
-3. `backend/database/seed_demo.sql`: usuarios, salas, reseñas y reportes de prueba (solo para desarrollo).
+   ```powershell
+   pip install -r requirements.txt
+   uvicorn app.main:app --port 8001   # api-service
+   uvicorn app.main:app --port 8002   # realtime-service
+   ```
+
+3. Servir la carpeta `frontend` (por ejemplo, con la extensión Live Server de VS Code) y abrir <http://localhost:5501/login.html>.
+
+## Pruebas automáticas
+
+```powershell
+cd backend\api-service ; pytest
+cd ..\realtime-service ; pytest
+```
+
+El `api-service` tiene 57 pruebas y el `realtime-service` 38 (chat, mensajes privados y filtro de toxicidad).
+
+## Despliegue
+
+Ver la [guía de despliegue](docs/despliegue.md): Neon (base de datos), Render (API y chat), Netlify (frontend) y Auth0 (direcciones permitidas). Los secretos (`DATABASE_URL`, `CORS_ORIGINS`) se configuran solo en los paneles de Render y nunca se guardan en el repositorio.
 
 ## Autor
 
