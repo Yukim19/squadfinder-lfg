@@ -84,6 +84,7 @@ netlify.toml               Configuración de Netlify
 - [Fase 1: Planificación y diseño](docs/fase1_planificacion.md)
 - [Fase 2: Diseño de la base de datos](docs/fase2_base_de_datos.md)
 - [Guía de despliegue](docs/despliegue.md)
+- [Documentación técnica (API, autenticación, configuración)](docs/documentacion_tecnica.md)
 - [Manual de usuario](docs/manual_usuario.md)
 - [Plan de pruebas](docs/plan_de_pruebas.md)
 
