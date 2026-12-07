@@ -201,6 +201,8 @@ erDiagram
 | Sala – reportes | 1:N | `user_reports.post_id` → `lfg_posts.id` (partida donde ocurrió) |
 | Usuario – usuario (lista negra) | M:N | Tabla intermedia `user_blocks` (`blocker_id`, `blocked_id`) |
 | Usuario – juegos sugeridos | 1:N | `game_requests.user_id` → `users.id`; al aprobarse, `game_requests.game_id` → `games.id` |
+| Usuario – usuario (amistad) | M:N | Tabla intermedia `friendships` (`requester_id`, `addressee_id`), con atributo propio `status` (`PENDING` o `ACCEPTED`) |
+| Usuario – usuario (mensajes privados) | M:N | Tabla `direct_messages` (`sender_id`, `recipient_id`) |
 
 ## 2. Esquema relacional
 
@@ -222,6 +224,8 @@ Notación: **subrayado = PK**, *cursiva = FK*.
 - **user_reviews** (<u>id</u>, *post_id*, *reviewer_id*, *target_user_id*, rating, tag, comment, created_at, updated_at)
 - **chat_messages** (<u>id</u>, *post_id*, *sender_id*, message, toxicity_level, sent_at)
 - **user_reports** (<u>id</u>, *reporter_id*, *reported_user_id*, *post_id*, reason, comment, status, *resolved_by*, admin_notes, resolved_at, created_at)
+- **friendships** (<u>id</u>, *requester_id*, *addressee_id*, status, created_at, responded_at)
+- **direct_messages** (<u>id</u>, *sender_id*, *recipient_id*, message, toxicity_level, sent_at, read_at)
 
 **Vistas:**
 
@@ -475,6 +479,40 @@ Restricción: `CHECK (blocker_id <> blocked_id)`. No es una sanción: solo hace 
 
 Índice único parcial `(user_id, LOWER(game_name)) WHERE status = 'PENDING'`: un usuario no puede sugerir dos veces el mismo juego mientras esté pendiente. Al aprobarse, el juego se inserta en `games` y aparece automáticamente en el onboarding y el perfil de todos.
 
+### 3.9f `friendships`: amigos y solicitudes de amistad
+
+Una persona envía una solicitud y la otra la acepta. Si la rechaza, la fila se borra y no queda registro.
+
+| Campo | Tipo | Nulo | Clave | Default | Descripción / restricciones |
+|---|---|---|---|---|---|
+| id | INTEGER | No | PK | auto | Identificador |
+| requester_id | INTEGER | No | FK → users | — | Quien envía la solicitud |
+| addressee_id | INTEGER | No | FK → users | — | Quien la recibe |
+| status | VARCHAR(8) | No | — | `'PENDING'` | `PENDING` o `ACCEPTED` |
+| created_at | TIMESTAMPTZ | No | — | NOW() | Fecha de la solicitud |
+| responded_at | TIMESTAMPTZ | Sí | — | — | Fecha en que se aceptó |
+
+Restricciones:
+
+- `CHECK (requester_id <> addressee_id)`: nadie se agrega a sí mismo.
+- `CHECK ((status = 'PENDING') = (responded_at IS NULL))`: una solicitud aceptada tiene fecha y una pendiente no.
+- Índice único `(LEAST(requester_id, addressee_id), GREATEST(requester_id, addressee_id))`: solo puede existir una fila por pareja, sin importar quién envió la solicitud.
+- `ON DELETE CASCADE`: al eliminar una cuenta se borran sus amistades.
+
+### 3.9g `direct_messages`: mensajes privados entre amigos
+
+| Campo | Tipo | Nulo | Clave | Default | Descripción / restricciones |
+|---|---|---|---|---|---|
+| id | BIGINT | No | PK | auto | Identificador |
+| sender_id | INTEGER | No | FK → users | — | Quien escribe |
+| recipient_id | INTEGER | No | FK → users | — | Quien recibe |
+| message | VARCHAR(500) | No | — | — | Texto; no puede estar vacío |
+| toxicity_level | VARCHAR(6) | No | — | `'NONE'` | Resultado del filtro PNL: `NONE`, `MILD` o `SEVERE`. Cada receptor ve el mensaje según su propio filtro |
+| sent_at | TIMESTAMPTZ | No | — | NOW() | Fecha y hora de envío |
+| read_at | TIMESTAMPTZ | Sí | — | — | Cuándo lo leyó el receptor; `NULL` = sin leer |
+
+Restricciones: `CHECK (sender_id <> recipient_id)` y `ON DELETE CASCADE` en ambas claves foráneas. Solo pueden escribirse mensajes entre personas con una amistad `ACCEPTED` (lo valida el servicio de chat).
+
 ### 3.10 Índices
 
 | Índice | Tabla (columnas) | Para qué sirve |
@@ -488,6 +526,10 @@ Restricción: `CHECK (blocker_id <> blocked_id)`. No es una sanción: solo hace 
 | idx_user_reports_status | user_reports (status, created_at) | Lista de reportes pendientes del panel de moderación |
 | idx_user_reports_reported | user_reports (reported_user_id) | Contar los reportes de un usuario |
 | uq_game_requests_pending | game_requests (user_id, LOWER(game_name)) solo pendientes | Evita sugerencias duplicadas (único parcial) |
+| uq_friendships_pair | friendships (LEAST(requester_id, addressee_id), GREATEST(...)) | Una sola fila por pareja de amigos (único) |
+| idx_friendships_addressee / idx_friendships_requester | friendships (addressee_id, status) / (requester_id, status) | Solicitudes recibidas, enviadas y lista de amigos |
+| idx_direct_messages_pair | direct_messages (LEAST(sender_id, recipient_id), GREATEST(...), id) | Conversación entre dos personas, en orden |
+| idx_direct_messages_unread | direct_messages (recipient_id) solo sin leer | Contador de mensajes sin leer |
 
 ### 3.11 Triggers
 
